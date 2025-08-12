@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  blog-server:
+      build: .
+      container_name: blog-api
+      ports:
+        - "8000:8000"
+      environment:
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_USER=user
+      - DB_PASSWORD=password
+      - DB_NAME=blogapidb
+      volumes:
+      - ./logs/app:/var/log/blogapi
+      depends_on:
+        db:
+            condition: service_healthy
+  
+  db:
+    image: postgres:15
+    container_name: db
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: blogapidb
+    volumes:
+      - blogapidb-data:/var/lib/postgresql/data
+      - ./logs/db:/var/log/postgresql
+    command: ["postgres", "-c", "logging_collector=on", "-c", "log_directory=/var/log/postgresql", "-c", "log_filename=postgresql.log", "-c", "log_statement=all"]
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d blogapidb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+
+volumes:
+  blogapidb-data:
